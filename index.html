@@ -733,6 +733,58 @@
         pessimistic: 2.67   // 悲観（税引後）
       };
 
+      // マネーフォワード支出カテゴリ別カラー定義
+      const MF_CATEGORY_COLORS = {
+        '妻施設利用料': '#8b5cf6',
+        '住宅': '#3b82f6',
+        '食費': '#f97316',
+        '税・社会保障': '#14b8a6',
+        '水道・光熱費': '#06b6d4',
+        '自動車': '#eab308',
+        '特別な支出': '#ec4899',
+        '日用品': '#84cc16',
+        '保険': '#6366f1',
+        '趣味・娯楽': '#f43f5e',
+        '健康・医療': '#10b981',
+        '教養・教育': '#0ea5e9',
+        '現金・カード': '#64748b',
+        '通信費': '#d97706',
+        '他': '#94a3b8'
+      };
+
+      const MF_FALLBACK_PALETTE = [
+        '#a855f7', '#2563eb', '#ea580c', '#0d9488', '#0891b2',
+        '#ca8a04', '#db2777', '#65a30d', '#4f46e5', '#e11d48',
+        '#059669', '#0284c7', '#475569', '#b45309'
+      ];
+
+      const WIFE_FACILITY_KEYWORDS = ['せせらぎ', '妻管理分', '生活介護', 'セイワカイ', '妻', '介護', '施設'];
+
+      /** カテゴリ名から表示色を取得（未知カテゴリはパレットから自動割当） */
+      function getMfCategoryColor(catName) {
+        const key = String(catName || '').trim();
+        if (MF_CATEGORY_COLORS[key]) return MF_CATEGORY_COLORS[key];
+        let hash = 0;
+        for (let i = 0; i < key.length; i++) {
+          hash = ((hash << 5) - hash) + key.charCodeAt(i);
+          hash |= 0;
+        }
+        return MF_FALLBACK_PALETTE[Math.abs(hash) % MF_FALLBACK_PALETTE.length];
+      }
+
+      /** MF明細の「その他」を中項目・内容に応じて「妻施設利用料」または「他」へ分類 */
+      function classifyMfCategory(majorCat, subCat = '', content = '') {
+        const cat = String(majorCat || '').trim() || '他';
+        if (cat === 'その他' || cat === '未分類') {
+          const text = `${subCat || ''} ${content || ''}`;
+          if (WIFE_FACILITY_KEYWORDS.some(kw => text.includes(kw))) {
+            return '妻施設利用料';
+          }
+          return '他';
+        }
+        return cat;
+      }
+
       /** 2026年12月を70歳とし、毎年12月に+1歳 */
       function getAge(year, month) {
         return month === 12 ? (year - 1956) : (year - 1957);
@@ -962,7 +1014,7 @@
               expense: 289989,
               net: -88841,
               categories: [
-                { name: 'その他', amount: 131005 },
+                { name: '妻施設利用料', amount: 130985 },
                 { name: '住宅', amount: 45330 },
                 { name: '食費', amount: 36673 },
                 { name: '税・社会保障', amount: 20900 },
@@ -975,7 +1027,8 @@
                 { name: '健康・医療', amount: 2880 },
                 { name: '教養・教育', amount: 2799 },
                 { name: '現金・カード', amount: 2375 },
-                { name: '通信費', amount: 66 }
+                { name: '通信費', amount: 66 },
+                { name: '他', amount: 20 }
               ]
             }
           }
@@ -1040,7 +1093,7 @@
           if (!raw) return createInitialState();
           const parsed = JSON.parse(raw);
           const def = createInitialState();
-          return {
+          const loaded = {
             ...def,
             ...parsed,
             gasUrl: parsed.gasUrl || '',
@@ -1051,6 +1104,20 @@
             mfData: parsed.mfData || def.mfData,
             confirmedMonths: parsed.confirmedMonths || {}
           };
+          // 旧キャッシュの2026-11初期データ（「その他: 131005」）を新分類へ自動移行
+          const nov = loaded.mfData?.months?.['2026-11'];
+          if (nov && Array.isArray(nov.categories)) {
+            const oldOther = nov.categories.find(c => c.name === 'その他' && c.amount === 131005);
+            if (oldOther) {
+              nov.categories = nov.categories
+                .filter(c => !(c.name === 'その他' && c.amount === 131005))
+                .concat([
+                  { name: '妻施設利用料', amount: 130985 },
+                  { name: '他', amount: 20 }
+                ]);
+            }
+          }
+          return loaded;
         } catch (e) {
           console.error('状態読込エラー:', e);
           return createInitialState();
@@ -1870,13 +1937,25 @@
         const cats = [...(current.categories || [])].sort((a, b) => b.amount - a.amount);
         const totalExp = cats.reduce((s, c) => s + c.amount, 0) || 1;
 
-        document.getElementById('mfTableBody').innerHTML = cats.map(c => `
-          <tr class="hover:bg-slate-50">
-            <td class="px-3 py-1.5 font-semibold text-slate-800">${escHtml(c.name)}</td>
-            <td class="px-3 py-1.5 text-right num text-rose-600 font-bold">-${fmtNum(c.amount)}円</td>
-            <td class="px-3 py-1.5 text-right num text-slate-600">${((c.amount / totalExp) * 100).toFixed(1)}%</td>
-          </tr>
-        `).join('');
+        document.getElementById('mfTableBody').innerHTML = cats.map(c => {
+          const color = getMfCategoryColor(c.name);
+          const pct = (c.amount / totalExp) * 100;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-semibold text-slate-800">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${color}"></span>
+                  <span>${escHtml(c.name)}</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${Math.min(100, pct).toFixed(1)}%; background-color:${color}"></div>
+                </div>
+              </td>
+              <td class="px-3 py-2 text-right num font-bold whitespace-nowrap" style="color:${color}">-${fmtNum(c.amount)}円</td>
+              <td class="px-3 py-2 text-right num text-slate-600 whitespace-nowrap">${pct.toFixed(1)}%</td>
+            </tr>
+          `;
+        }).join('');
 
         const topCats = cats.slice(0, 10);
         const ctx = document.getElementById('mfCategoryChart').getContext('2d');
@@ -1888,7 +1967,7 @@
             datasets: [{
               label: '支出額（円）',
               data: topCats.map(c => c.amount),
-              backgroundColor: 'rgba(244, 63, 94, 0.8)',
+              backgroundColor: topCats.map(c => getMfCategoryColor(c.name)),
               borderRadius: 4
             }]
           },
@@ -2197,8 +2276,10 @@
         const h = rows[0];
         const iCalc = findColIndex(h, ['計算対象']);
         const iDate = findColIndex(h, ['日付']);
+        const iContent = findColIndex(h, ['内容', '摘要']);
         const iAmt = findColIndex(h, ['金額']);
         const iCat = findColIndex(h, ['大項目', 'カテゴリ']);
+        const iSubCat = findColIndex(h, ['中項目']);
         const iTrans = findColIndex(h, ['振替']);
         if (iDate === -1 || iAmt === -1) throw new Error('「日付」または「金額」列が見つかりません');
 
@@ -2212,7 +2293,10 @@
           if (!p) continue;
           const ym = formatYm(p.year, p.month);
           const amt = parseAmount(r[iAmt]);
-          const cat = iCat !== -1 ? (r[iCat] || '未分類') : 'その他';
+          const rawCat = iCat !== -1 ? (r[iCat] || '他') : '他';
+          const subCat = iSubCat !== -1 ? (r[iSubCat] || '') : '';
+          const content = iContent !== -1 ? (r[iContent] || '') : '';
+          const cat = classifyMfCategory(rawCat, subCat, content);
 
           if (!months[ym]) months[ym] = { label: `${p.year}年${p.month}月（CSV集計）`, income: 0, expense: 0, net: 0, catMap: {} };
           if (amt >= 0) months[ym].income += amt;
