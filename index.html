@@ -794,6 +794,13 @@
         return `${year}-${String(month).padStart(2, '0')}`;
       }
 
+      /** 日本時間（JST）の現在年月（YYYY-MM）を取得 */
+      function getCurrentJstYm() {
+        const now = new Date();
+        const jst = new Date(now.getTime() + (now.getTimezoneOffset() + 540) * 60000);
+        return formatYm(jst.getFullYear(), jst.getMonth() + 1);
+      }
+
       function parseYm(ym) {
         const m = String(ym || '').trim().match(/(\d{4})[^\d]?(\d{1,2})/);
         if (!m) return null;
@@ -1069,7 +1076,8 @@
               rakutsumu: 80915,
               income: 199383,
               expense: 459730,
-              memo: '初期実績（11/27確定値）'
+              memo: '初期実績（11/27確定値）',
+              manual: true
             }
           }
         };
@@ -1117,6 +1125,17 @@
                 ]);
             }
           }
+          // マイグレーション: 現在年月以降で手動確定フラグ(manual: true)がないレコードを自動解除
+          const currentJstYm = getCurrentJstYm();
+          if (loaded.confirmedMonths['2026-11'] && loaded.confirmedMonths['2026-11'].manual === undefined) {
+            loaded.confirmedMonths['2026-11'].manual = true;
+          }
+          Object.keys(loaded.confirmedMonths).forEach(ym => {
+            const rec = loaded.confirmedMonths[ym];
+            if (ym >= currentJstYm && rec && rec.manual !== true) {
+              delete loaded.confirmedMonths[ym];
+            }
+          });
           return loaded;
         } catch (e) {
           console.error('状態読込エラー:', e);
@@ -1231,6 +1250,7 @@
           eventSumByYm[ev.ym] = (eventSumByYm[ev.ym] || 0) + (Number(ev.amount) || 0);
         });
 
+        const currentJstYm = getCurrentJstYm();
         const annualRate = getEffectiveAnnualRate();
         const monthlyRate = (annualRate / 100) / 12;
 
@@ -1261,6 +1281,8 @@
 
           const conf = state.confirmedMonths[ym];
           const isConfirmed = Boolean(conf);
+          const isInProgress = !isConfirmed && ym === currentJstYm;
+          const status = isConfirmed ? 'confirmed' : (isInProgress ? 'in_progress' : 'planned');
 
           if (isConfirmed) {
             if (conf.income !== null && conf.income !== undefined && conf.income !== '') {
@@ -1272,6 +1294,15 @@
           }
 
           const netCashflow = incomeTotal - expenseTotal;
+
+          // 進行中（当月・月末確定前）の途中経過集計（MF明細ベース）
+          const mfMonth = isInProgress ? state.mfData?.months?.[ym] : null;
+          const progressIncome = isInProgress ? (mfMonth ? Number(mfMonth.income || 0) : 0) : null;
+          const progressExpense = isInProgress ? (mfMonth ? Number(mfMonth.expense || 0) : 0) : null;
+          const progressNet = isInProgress ? (progressIncome - progressExpense) : null;
+          const progressCashBalance = isInProgress ? (prevCash + progressNet) : null;
+          const progressRakuBalance = isInProgress ? prevRaku : null;
+          const progressTotalBalance = isInProgress ? (progressCashBalance + progressRakuBalance) : null;
 
           // らくつむ積立（停止月まで積立、翌月以降は0円）
           const isDepositing = ym <= state.stopDepositYm;
@@ -1320,9 +1351,11 @@
 
           const rowObj = {
             year, month, ym, age,
-            isConfirmed,
+            isConfirmed, isInProgress, status,
             memo: conf?.memo || '',
             incomeTotal, expenseTotal, specialExpense, netCashflow,
+            progressIncome, progressExpense, progressNet,
+            progressCashBalance, progressRakuBalance, progressTotalBalance,
             rakuDeposit, monthlySwap, topupAmount,
             cashBeforeTopup, rakuBeforeTopup,
             cashBalance, rakutsumuBalance, totalBalance
@@ -1818,32 +1851,50 @@
           const hasTopup = r.topupAmount > 0;
           const rowBg = r.isConfirmed
             ? 'bg-emerald-50/70 hover:bg-emerald-50'
-            : (hasTopup ? 'bg-amber-50/70 hover:bg-amber-100/60' : 'hover:bg-slate-50');
+            : (r.isInProgress
+              ? 'bg-amber-50/80 hover:bg-amber-100/70'
+              : (hasTopup ? 'bg-amber-50/50 hover:bg-amber-100/50' : 'hover:bg-slate-50'));
 
           let badges = r.isConfirmed
             ? `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">確定</span>`
-            : `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">計画</span>`;
-          if (hasTopup) {
+            : (r.isInProgress
+              ? `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">進行中</span>`
+              : `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">計画</span>`);
+          if (hasTopup && !r.isInProgress) {
             badges += ` <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white">補填</span>`;
           }
+
+          const dispIncome = r.isInProgress
+            ? `<div class="font-bold text-slate-900">${fmtNum(r.progressIncome)}</div><span class="block text-[10px] text-slate-400">(計画: ${fmtNum(r.incomeTotal)})</span>`
+            : fmtNum(r.incomeTotal);
+
+          const dispExpense = r.isInProgress
+            ? `<div class="font-bold text-slate-900">${fmtNum(r.progressExpense)}</div><span class="block text-[10px] text-slate-400">(計画: ${fmtNum(r.expenseTotal)})</span>`
+            : `${fmtNum(r.expenseTotal)}${r.specialExpense > 0 ? `<span class="block text-[10px] text-rose-600 font-semibold">(特 ${fmtNum(r.specialExpense)})</span>` : ''}`;
+
+          const dispNetVal = r.isInProgress ? r.progressNet : r.netCashflow;
+          const dispNet = r.isInProgress
+            ? `<div class="${amtClass(dispNetVal)}">${fmtNum(dispNetVal, true)}</div><span class="block text-[10px] text-slate-400">(計画: ${fmtNum(r.netCashflow, true)})</span>`
+            : `<span class="${amtClass(dispNetVal)}">${fmtNum(dispNetVal, true)}</span>`;
+
+          const dispCash = r.isInProgress ? r.progressCashBalance : r.cashBalance;
+          const dispRaku = r.isInProgress ? r.progressRakuBalance : r.rakutsumuBalance;
+          const dispTotal = r.isInProgress ? r.progressTotalBalance : r.totalBalance;
 
           return `
             <tr class="${rowBg} transition-colors">
               <td class="px-3 py-2 font-bold num whitespace-nowrap text-slate-900">${r.ym}</td>
               <td class="px-2 py-2 text-center whitespace-nowrap text-slate-700">${r.age}歳</td>
               <td class="px-2 py-2 text-center whitespace-nowrap">${badges}</td>
-              <td class="px-3 py-2 text-right num text-slate-700">${fmtNum(r.incomeTotal)}</td>
-              <td class="px-3 py-2 text-right num text-slate-700">
-                ${fmtNum(r.expenseTotal)}
-                ${r.specialExpense > 0 ? `<span class="block text-[10px] text-rose-600 font-semibold">(特 ${fmtNum(r.specialExpense)})</span>` : ''}
-              </td>
-              <td class="px-3 py-2 text-right num ${amtClass(r.netCashflow)}">${fmtNum(r.netCashflow, true)}</td>
+              <td class="px-3 py-2 text-right num text-slate-700">${dispIncome}</td>
+              <td class="px-3 py-2 text-right num text-slate-700">${dispExpense}</td>
+              <td class="px-3 py-2 text-right num">${dispNet}</td>
               <td class="px-3 py-2 text-right num ${r.rakuDeposit > 0 ? 'text-indigo-700' : 'text-slate-400'}">${r.rakuDeposit > 0 ? fmtNum(r.rakuDeposit) : '停止'}</td>
               <td class="px-3 py-2 text-right num font-semibold text-indigo-700">${fmtNum(r.monthlySwap)}</td>
-              <td class="px-3 py-2 text-right num ${hasTopup ? 'text-amber-800 font-bold bg-amber-100/80' : 'text-slate-400'}">${hasTopup ? '+' + fmtNum(r.topupAmount) : '-'}</td>
-              <td class="px-3 py-2 text-right num font-bold ${r.cashBalance < 0 ? 'text-rose-600 bg-rose-50' : 'text-sky-800 bg-sky-50/40'}">${fmtNum(r.cashBalance)}</td>
-              <td class="px-3 py-2 text-right num font-bold text-indigo-800 bg-indigo-50/40">${fmtNum(r.rakutsumuBalance)}</td>
-              <td class="px-3 py-2 text-right num font-bold ${r.totalBalance < 0 ? 'text-rose-600 bg-rose-50' : 'text-emerald-800 bg-emerald-50/40'}">${fmtNum(r.totalBalance)}</td>
+              <td class="px-3 py-2 text-right num ${hasTopup && !r.isInProgress ? 'text-amber-800 font-bold bg-amber-100/80' : 'text-slate-400'}">${hasTopup && !r.isInProgress ? '+' + fmtNum(r.topupAmount) : '-'}</td>
+              <td class="px-3 py-2 text-right num font-bold ${dispCash < 0 ? 'text-rose-600 bg-rose-50' : 'text-sky-800 bg-sky-50/40'}">${fmtNum(dispCash)}</td>
+              <td class="px-3 py-2 text-right num font-bold text-indigo-800 bg-indigo-50/40">${fmtNum(dispRaku)}</td>
+              <td class="px-3 py-2 text-right num font-bold ${dispTotal < 0 ? 'text-rose-600 bg-rose-50' : 'text-emerald-800 bg-emerald-50/40'}">${fmtNum(dispTotal)}</td>
               <td class="px-2.5 py-2 text-center whitespace-nowrap">
                 <button type="button" data-confirm-ym="${r.ym}"
                   class="btn-row-confirm px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
@@ -1902,21 +1953,29 @@
 
       function renderMfSection() {
         const mf = state.mfData;
-        const monthKeys = Object.keys(mf.months || {}).sort().reverse();
+        const currentJstYm = getCurrentJstYm();
+        const keySet = new Set(Object.keys(mf.months || {}));
+        keySet.add(currentJstYm);
+        const monthKeys = Array.from(keySet).sort().reverse();
         const selWrap = document.getElementById('mfMonthSelectorWrap');
         const selEl = document.getElementById('mfMonthSelector');
 
         if (monthKeys.length > 1) {
           selWrap.classList.remove('hidden');
           selWrap.classList.add('flex');
-          selEl.innerHTML = monthKeys.map(k => `<option value="${k}" ${k === mf.selectedMonth ? 'selected' : ''}>${k}</option>`).join('');
+          selEl.innerHTML = monthKeys.map(k => `<option value="${k}" ${k === mf.selectedMonth ? 'selected' : ''}>${k}${k === currentJstYm ? '（進行中）' : ''}</option>`).join('');
         } else {
           selWrap.classList.add('hidden');
           selWrap.classList.remove('flex');
         }
 
-        const current = mf.months[mf.selectedMonth] || mf.months[monthKeys[0]];
-        if (!current) return;
+        const current = mf.months[mf.selectedMonth] || {
+          label: `${mf.selectedMonth}（進行中・明細0件）`,
+          income: 0,
+          expense: 0,
+          net: 0,
+          categories: []
+        };
 
         document.getElementById('mfSubtitle').textContent = current.label || `${mf.selectedMonth} 実績`;
         document.getElementById('mfSummaryCards').innerHTML = `
@@ -2229,15 +2288,18 @@
         const iStatus = findColIndex(h, ['区分', 'ステータス', '確定']);
         if (iYm === -1 || iEval === -1) throw new Error('「年月」または「評価額」列が見つかりません');
 
+        const currentJstYm = getCurrentJstYm();
         let updated = 0;
         for (let i = 1; i < rows.length; i++) {
           const r = rows[i];
           const p = parseYm(r[iYm]);
           if (!p) continue;
-          const status = iStatus !== -1 ? r[iStatus] : '確定';
-          if (status && !String(status).includes('確定')) continue;
+          const status = iStatus !== -1 ? String(r[iStatus] || '').trim() : '';
+          // 「計画」を含む行、または「確定」を含まない行は確定データとして取り込まない
+          if (!status || status.includes('計画') || !status.includes('確定')) continue;
           const ym = formatYm(p.year, p.month);
-          if (ym < '2026-11') continue;
+          // 当月および未来月はCSV同期で自動確定しない
+          if (ym < '2026-11' || ym >= currentJstYm) continue;
           const evalVal = parseAmount(r[iEval]);
           if (evalVal <= 0) continue;
 
@@ -2249,7 +2311,7 @@
               updated++;
             }
           } else {
-            state.confirmedMonths[ym] = { cash: null, rakutsumu: evalVal, income: null, expense: null, memo: 'らくつむ実績CSV同期' };
+            state.confirmedMonths[ym] = { cash: null, rakutsumu: evalVal, income: null, expense: null, memo: 'らくつむ実績CSV同期', manual: false };
             updated++;
           }
         }
@@ -2517,7 +2579,8 @@
             rakutsumu: rakuVal !== '' ? Number(rakuVal) : null,
             income: incVal !== '' ? Number(incVal) : null,
             expense: expVal !== '' ? Number(expVal) : null,
-            memo: document.getElementById('cmMemo').value.trim()
+            memo: document.getElementById('cmMemo').value.trim(),
+            manual: true
           };
           state.confirmedMonths[ym] = confirmObj;
           saveState();
