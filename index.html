@@ -192,7 +192,7 @@
   .log-info { color: #38bdf8; }
 
   /* Drop zones */
-  .csv-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .csv-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
   @media (max-width: 980px) { .csv-grid { grid-template-columns: repeat(2, 1fr); } }
   .csv-drop {
     border: 2px dashed #cbd5e1; border-radius: 10px; padding: 14px 10px; text-align: center;
@@ -452,10 +452,10 @@
         <div class="form-group">
           <label>スワップ想定利回り（税引後年率）</label>
           <select id="setYieldPreset" onchange="onYieldPresetChange()">
-            <option value="0.0432">①標準シナリオ（4.32%）</option>
-            <option value="0.0372">②保守シナリオ（3.72%）</option>
-            <option value="0.0267">③悲観シナリオ（2.67%）</option>
-            <option value="custom">カスタム指定</option>
+            <option value="0.0432">①標準シナリオ（スプレッドシート連動）</option>
+            <option value="0.0372">②保守シナリオ（スプレッドシート連動）</option>
+            <option value="0.0267">③悲観シナリオ（スプレッドシート連動）</option>
+            <option value="custom">カスタム利回り指定（シート非連動）</option>
           </select>
         </div>
         <div class="form-group">
@@ -501,7 +501,8 @@
         <div class="form-group"><label>(2) 長期プラン_大きな買い物・イベント CSV URL</label><input type="url" id="urlEvents" placeholder="https://docs.google.com/...output=csv" /></div>
         <div class="form-group"><label>(3) らくつむ_月次実績管理 CSV URL</label><input type="url" id="urlRakActual" placeholder="https://docs.google.com/...output=csv" /></div>
         <div class="form-group"><label>(4) らくつむ_CF表連携サマリー CSV URL</label><input type="url" id="urlRakCf" placeholder="https://docs.google.com/...output=csv" /></div>
-        <div class="form-group" style="grid-column:1 / -1;"><label>(5) マネーフォワード明細 CSV URL</label><input type="url" id="urlMf" placeholder="https://docs.google.com/...output=csv" /></div>
+        <div class="form-group"><label>(4-2) らくつむ_将来スワップ複利予測 CSV URL（3シナリオ対応）</label><input type="url" id="urlRakForecast" placeholder="https://docs.google.com/...output=csv" /></div>
+        <div class="form-group"><label>(5) マネーフォワード明細 CSV URL</label><input type="url" id="urlMf" placeholder="https://docs.google.com/...output=csv" /></div>
       </div>
       <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;">
         <button class="btn btn-dark" onclick="saveUrlSettings()">💾 URL設定を保存</button>
@@ -519,6 +520,7 @@
         <label class="csv-drop"><strong>(2) イベント CSV</strong><span>クリックで選択</span><input type="file" accept=".csv" hidden onchange="loadLocalCsv(this,'events')" /></label>
         <label class="csv-drop"><strong>(3) らくつむ実績 CSV</strong><span>クリックで選択</span><input type="file" accept=".csv" hidden onchange="loadLocalCsv(this,'rakActual')" /></label>
         <label class="csv-drop"><strong>(4) CF表連携 CSV</strong><span>クリックで選択</span><input type="file" accept=".csv" hidden onchange="loadLocalCsv(this,'rakCf')" /></label>
+        <label class="csv-drop"><strong>(4-2) 将来スワップ予測 CSV</strong><span>クリックで選択</span><input type="file" accept=".csv" hidden onchange="loadLocalCsv(this,'rakForecast')" /></label>
         <label class="csv-drop"><strong>(5) MF明細 CSV</strong><span>クリックで選択</span><input type="file" accept=".csv" hidden onchange="loadLocalCsv(this,'mf')" /></label>
       </div>
     </div>
@@ -616,6 +618,20 @@ const INITIAL_PLAN = [{"ym": "2026-11", "pension": 0, "corpPension": 0, "salary"
 const INITIAL_EVENTS = [{"id": "init_0", "ym": "2026-11", "name": "孫にパソコンプレゼント", "amount": 152280, "category": "家族", "memo": "孫にパソコンプレゼント（自分の買い替えと順序入れ替え・2026-11-24決定。Discord＋Robloxが重いため先に）", "syncStatus": "synced"}, {"id": "init_1", "ym": "2026-12", "name": "Povo", "amount": 16700, "category": "通信", "memo": "", "syncStatus": "synced"}, {"id": "init_2", "ym": "2027-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_3", "ym": "2027-02", "name": "車保険", "amount": 34670, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_4", "ym": "2027-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "家財保険", "syncStatus": "synced"}, {"id": "init_5", "ym": "2027-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税・自動車税", "syncStatus": "synced"}, {"id": "init_6", "ym": "2027-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_7", "ym": "2027-10", "name": "マネフロード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_8", "ym": "2027-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_9", "ym": "2027-11", "name": "免許更新", "amount": 20000, "category": "", "memo": "免許更新", "syncStatus": "synced"}, {"id": "init_10", "ym": "2027-12", "name": "車検", "amount": 170000, "category": "車検", "memo": "", "syncStatus": "synced"}, {"id": "init_11", "ym": "2027-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_12", "ym": "2028-02", "name": "車保険", "amount": 32300, "category": "保険", "memo": "", "syncStatus": "synced"}, {"id": "init_13", "ym": "2028-03", "name": "デスクトップPC買い換え", "amount": 150000, "category": "パソコン", "memo": "デスクトップPC本体 約130,000円＋モニター 約20,000円（孫のプレゼントと順序入れ替え・2026-11-24決定）", "syncStatus": "synced"}, {"id": "init_14", "ym": "2028-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税・自動車税", "syncStatus": "synced"}, {"id": "init_15", "ym": "2028-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_16", "ym": "2028-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "マネーフォワード", "syncStatus": "synced"}, {"id": "init_17", "ym": "2028-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_18", "ym": "2028-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_19", "ym": "2029-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_20", "ym": "2029-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_21", "ym": "2029-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_22", "ym": "2029-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税・自動車税", "syncStatus": "synced"}, {"id": "init_23", "ym": "2029-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_24", "ym": "2029-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "マネーフォワード", "syncStatus": "synced"}, {"id": "init_25", "ym": "2029-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_26", "ym": "2029-12", "name": "車検", "amount": 200000, "category": "車検", "memo": "", "syncStatus": "synced"}, {"id": "init_27", "ym": "2029-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_28", "ym": "2030-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_29", "ym": "2030-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税・自動車税", "syncStatus": "synced"}, {"id": "init_30", "ym": "2030-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_31", "ym": "2030-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "マネーフォワード", "syncStatus": "synced"}, {"id": "init_32", "ym": "2030-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_33", "ym": "2030-11", "name": "免許更新", "amount": 20000, "category": "", "memo": "免許更新", "syncStatus": "synced"}, {"id": "init_34", "ym": "2030-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_35", "ym": "2031-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_36", "ym": "2031-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_37", "ym": "2031-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_38", "ym": "2031-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税・自動車税", "syncStatus": "synced"}, {"id": "init_39", "ym": "2031-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_40", "ym": "2031-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "マネーフォワード", "syncStatus": "synced"}, {"id": "init_41", "ym": "2031-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_42", "ym": "2031-12", "name": "車検", "amount": 250000, "category": "車検", "memo": "", "syncStatus": "synced"}, {"id": "init_43", "ym": "2031-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_44", "ym": "2032-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_45", "ym": "2032-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税", "syncStatus": "synced"}, {"id": "init_46", "ym": "2032-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_47", "ym": "2032-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_48", "ym": "2032-11", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "マネーフォワード", "syncStatus": "synced"}, {"id": "init_49", "ym": "2032-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_50", "ym": "2033-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_51", "ym": "2033-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_52", "ym": "2033-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_53", "ym": "2033-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税", "syncStatus": "synced"}, {"id": "init_54", "ym": "2033-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_55", "ym": "2033-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "マネーフォワード", "syncStatus": "synced"}, {"id": "init_56", "ym": "2033-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_57", "ym": "2033-11", "name": "免許更新", "amount": 20000, "category": "", "memo": "免許更新", "syncStatus": "synced"}, {"id": "init_58", "ym": "2033-12", "name": "車検", "amount": 300000, "category": "車検", "memo": "", "syncStatus": "synced"}, {"id": "init_59", "ym": "2033-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_60", "ym": "2034-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_61", "ym": "2034-03", "name": "孫にパソコンプレゼント", "amount": 200000, "category": "家族", "memo": "", "syncStatus": "synced"}, {"id": "init_62", "ym": "2034-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "自動車税", "syncStatus": "synced"}, {"id": "init_63", "ym": "2034-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_64", "ym": "2034-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_65", "ym": "2034-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_66", "ym": "2034-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "Povo", "syncStatus": "synced"}, {"id": "init_67", "ym": "2035-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_68", "ym": "2035-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_69", "ym": "2035-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "生命保険契約終了", "syncStatus": "synced"}, {"id": "init_70", "ym": "2035-03", "name": "パソコンまたは新たなデバイス", "amount": 200000, "category": "", "memo": "", "syncStatus": "synced"}, {"id": "init_71", "ym": "2035-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_72", "ym": "2035-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "マネーフォワード", "syncStatus": "synced"}, {"id": "init_73", "ym": "2035-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_74", "ym": "2035-12", "name": "車検", "amount": 350000, "category": "車検", "memo": "", "syncStatus": "synced"}, {"id": "init_75", "ym": "2036-02", "name": "車保険・自動車保険", "amount": 32300, "category": "保険", "memo": "車保険", "syncStatus": "synced"}, {"id": "init_76", "ym": "2036-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "", "syncStatus": "synced"}, {"id": "init_77", "ym": "2036-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "avastライセンス", "syncStatus": "synced"}, {"id": "init_78", "ym": "2036-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_79", "ym": "2036-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "保守党党費", "syncStatus": "synced"}, {"id": "init_80", "ym": "2036-11", "name": "免許更新", "amount": 20000, "category": "", "memo": "免許更新", "syncStatus": "synced"}, {"id": "init_81", "ym": "2036-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "", "syncStatus": "synced"}, {"id": "init_82", "ym": "2037-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_83", "ym": "2037-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_84", "ym": "2037-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_85", "ym": "2037-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_86", "ym": "2037-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "", "syncStatus": "synced"}, {"id": "init_87", "ym": "2038-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "", "syncStatus": "synced"}, {"id": "init_88", "ym": "2038-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_89", "ym": "2038-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_90", "ym": "2038-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "", "syncStatus": "synced"}, {"id": "init_91", "ym": "2038-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "", "syncStatus": "synced"}, {"id": "init_92", "ym": "2039-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_93", "ym": "2039-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_94", "ym": "2039-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_95", "ym": "2039-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_96", "ym": "2039-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "", "syncStatus": "synced"}, {"id": "init_97", "ym": "2040-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "", "syncStatus": "synced"}, {"id": "init_98", "ym": "2040-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_99", "ym": "2040-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_100", "ym": "2040-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "", "syncStatus": "synced"}, {"id": "init_101", "ym": "2040-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "84", "syncStatus": "synced"}, {"id": "init_102", "ym": "2041-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "", "syncStatus": "synced"}, {"id": "init_103", "ym": "2041-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "25", "syncStatus": "synced"}, {"id": "init_104", "ym": "2041-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_105", "ym": "2041-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_106", "ym": "2041-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "", "syncStatus": "synced"}, {"id": "init_107", "ym": "2042-03", "name": "永代供養", "amount": 300000, "category": "その他", "memo": "", "syncStatus": "synced"}, {"id": "init_108", "ym": "2042-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "", "syncStatus": "synced"}, {"id": "init_109", "ym": "2042-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_110", "ym": "2042-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "", "syncStatus": "synced"}, {"id": "init_111", "ym": "2042-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "", "syncStatus": "synced"}, {"id": "init_112", "ym": "2042-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "86", "syncStatus": "synced"}, {"id": "init_113", "ym": "2043-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_114", "ym": "2043-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_115", "ym": "2043-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_116", "ym": "2043-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_117", "ym": "2043-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_118", "ym": "2043-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_119", "ym": "2043-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_120", "ym": "2044-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_121", "ym": "2044-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_122", "ym": "2044-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_123", "ym": "2044-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_124", "ym": "2044-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_125", "ym": "2045-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_126", "ym": "2045-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_127", "ym": "2045-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_128", "ym": "2045-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_129", "ym": "2045-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_130", "ym": "2045-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_131", "ym": "2045-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_132", "ym": "2046-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_133", "ym": "2046-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_134", "ym": "2046-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_135", "ym": "2046-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_136", "ym": "2046-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_137", "ym": "2047-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_138", "ym": "2047-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_139", "ym": "2047-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_140", "ym": "2047-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_141", "ym": "2047-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_142", "ym": "2047-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_143", "ym": "2047-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_144", "ym": "2048-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_145", "ym": "2048-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_146", "ym": "2048-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_147", "ym": "2048-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_148", "ym": "2048-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_149", "ym": "2049-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_150", "ym": "2049-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_151", "ym": "2049-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_152", "ym": "2049-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_153", "ym": "2049-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_154", "ym": "2049-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_155", "ym": "2049-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_156", "ym": "2050-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_157", "ym": "2050-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_158", "ym": "2050-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_159", "ym": "2050-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_160", "ym": "2050-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_161", "ym": "2051-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_162", "ym": "2051-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_163", "ym": "2051-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_164", "ym": "2051-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_165", "ym": "2051-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_166", "ym": "2051-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_167", "ym": "2051-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_168", "ym": "2052-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_169", "ym": "2052-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_170", "ym": "2052-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_171", "ym": "2052-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_172", "ym": "2052-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_173", "ym": "2053-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_174", "ym": "2053-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_175", "ym": "2053-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_176", "ym": "2053-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_177", "ym": "2053-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_178", "ym": "2053-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_179", "ym": "2053-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_180", "ym": "2054-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_181", "ym": "2054-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_182", "ym": "2054-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_183", "ym": "2054-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_184", "ym": "2054-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_185", "ym": "2055-02", "name": "アパート更新", "amount": 42000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_186", "ym": "2055-03", "name": "アパート更新", "amount": 18000, "category": "アパート更新", "memo": "延長分（奇数年の定期分）", "syncStatus": "synced"}, {"id": "init_187", "ym": "2055-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_188", "ym": "2055-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_189", "ym": "2055-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_190", "ym": "2055-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_191", "ym": "2055-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_192", "ym": "2056-05", "name": "自動車税", "amount": 10800, "category": "税金", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_193", "ym": "2056-08", "name": "avastライセンス", "amount": 6980, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_194", "ym": "2056-09", "name": "マネーフォワード", "amount": 5300, "category": "サービス・会費", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_195", "ym": "2056-10", "name": "保守党党費", "amount": 6000, "category": "政党", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}, {"id": "init_196", "ym": "2056-12", "name": "povo", "amount": 16700, "category": "通信", "memo": "延長分（毎年の定期分）", "syncStatus": "synced"}];
 const INITIAL_RAK_ACTUALS = {"2026-06": {"ym": "2026-06", "type": "確定実績", "deposit": 30000, "totalAsset": 30000, "evalVal": 29997}, "2026-07": {"ym": "2026-07", "type": "確定実績", "deposit": 10000, "totalAsset": 40000, "evalVal": 39569}, "2026-08": {"ym": "2026-08", "type": "確定実績", "deposit": 10000, "totalAsset": 50000, "evalVal": 50709}, "2026-09": {"ym": "2026-09", "type": "確定実績(9/30 13:06)", "deposit": 10000, "totalAsset": 60435, "evalVal": 56453}, "2026-10": {"ym": "2026-10", "type": "確定実績(10/31締)", "deposit": 15000, "totalAsset": 75864, "evalVal": 68575}, "2026-11": {"ym": "2026-11", "type": "確定実績(11/30締)", "deposit": 15000, "totalAsset": 91204, "evalVal": 80757}, "2026-12": {"ym": "2026-12", "type": "確定実績(12/1 01:41)", "deposit": 15000, "totalAsset": 106204, "evalVal": 95825}};
 const INITIAL_MF_MONTHS = {"2026-11": {"ym": "2026-11", "income": 201148, "expense": 454636, "net": -253488, "count": 80, "categories": {"他": 20, "住宅": 45330, "保険": 4220, "健康・医療": 2880, "妻施設利用料": 130985, "教養・教育": 5699, "日用品": 5458, "水道・光熱費": 17811, "特別な支出": 159850, "現金・カード": 2375, "税・社会保障": 20900, "自動車": 12496, "趣味・娯楽": 2990, "通信費": 4026, "食費": 39596}}};
+const INITIAL_RAK_FORECAST = {
+  "2026": { std: { swap: 1413,   asset: 127298  }, con: { swap: 1166,   asset: 127051  }, pes: { swap: 789,   asset: 126674  } },
+  "2027": { std: { swap: 10701,  asset: 317999  }, con: { swap: 9089,   asset: 316141  }, pes: { swap: 6446,  asset: 313120  } },
+  "2028": { std: { swap: 19359,  asset: 517359  }, con: { swap: 16619,  asset: 512761  }, pes: { swap: 11961, asset: 505081  } },
+  "2029": { std: { swap: 28851,  asset: 726210  }, con: { swap: 24791,  asset: 717553  }, pes: { swap: 17831, asset: 702913  } },
+  "2030": { std: { swap: 39256,  asset: 945467  }, con: { swap: 33660,  asset: 931213  }, pes: { swap: 24080, asset: 906993  } },
+  "2031": { std: { swap: 50664,  asset: 1176131 }, con: { swap: 43286,  asset: 1154500 }, pes: { swap: 30731, asset: 1117724 } },
+  "2032": { std: { swap: 63170,  asset: 1419302 }, con: { swap: 53732,  asset: 1388233 }, pes: { swap: 37810, asset: 1335535 } },
+  "2033": { std: { swap: 76881,  asset: 1676183 }, con: { swap: 65070,  asset: 1633303 }, pes: { swap: 45345, asset: 1560880 } },
+  "2034": { std: { swap: 91912,  asset: 1948096 }, con: { swap: 77374,  asset: 1890677 }, pes: { swap: 53365, asset: 1794245 } },
+  "2035": { std: { swap: 108391, asset: 2236487 }, con: { swap: 90727,  asset: 2161405 }, pes: { swap: 61902, asset: 2036147 } },
+  "2036": { std: { swap: 126456, asset: 2542944 }, con: { swap: 105220, asset: 2446625 }, pes: { swap: 70988, asset: 2287136 } },
+  "2037": { std: { swap: 146262, asset: 2869207 }, con: { swap: 120948, asset: 2747574 }, pes: { swap: 80660, asset: 2547796 } }
+};
 const BASE_PRE_2026_11_CASH = -332011;
 const BASE_PRE_2026_11_RAK = 68575;
 const STORAGE_KEY = 'nobu_finance_app_v6';
@@ -655,6 +671,7 @@ function createDefaultState() {
     plan: JSON.parse(JSON.stringify(INITIAL_PLAN)),
     events: JSON.parse(JSON.stringify(INITIAL_EVENTS)),
     rakActuals: JSON.parse(JSON.stringify(INITIAL_RAK_ACTUALS)),
+    rakForecast: JSON.parse(JSON.stringify(INITIAL_RAK_FORECAST)),
     mfMonths: JSON.parse(JSON.stringify(INITIAL_MF_MONTHS)),
     confirmed: {
       '2026-11': {
@@ -677,7 +694,7 @@ function createDefaultState() {
       netYield: 0.0432
     },
     urls: {
-      plan: '', events: '', rakActual: '', rakCf: '', mf: '',
+      plan: '', events: '', rakActual: '', rakCf: '', rakForecast: '', mf: '',
       autoSyncOnBoot: false
     },
     gasUrl: '',
@@ -714,6 +731,7 @@ function extractLegacyPayload(obj, target) {
       events: ['events', 'event', 'urlEvents', 'eventsUrl', 'bigEvents'],
       rakActual: ['rakActual', 'rakutsumuActual', 'rakMonthly', 'urlRakActual', 'rakActualUrl', 'rak'],
       rakCf: ['rakCf', 'rakutsumuCf', 'urlRakCf', 'rakCfUrl', 'cfSummary'],
+      rakForecast: ['rakForecast', 'urlRakForecast', 'rakFuture', 'swapForecast'],
       mf: ['mf', 'moneyForward', 'urlMf', 'mfUrl', 'mfDetail']
     };
     Object.entries(mapCandidates).forEach(([destKey, srcKeys]) => {
@@ -815,6 +833,7 @@ function loadState() {
         confirmed: parsed.confirmed || def.confirmed,
         provisionalCash: parsed.provisionalCash || {},
         rakActuals: parsed.rakActuals || def.rakActuals,
+        rakForecast: (parsed.rakForecast && Object.keys(parsed.rakForecast).length) ? parsed.rakForecast : def.rakForecast,
         mfMonths: parsed.mfMonths || def.mfMonths,
         pendingOps: parsed.pendingOps || [],
         deletedEventKeys: parsed.deletedEventKeys || []
@@ -910,14 +929,42 @@ function recomputeAll() {
   const netYield = Number(sim.netYield) || 0.0432;
   const transferMode = sim.transferMode || 'afterStop';
 
+  // スプレッドシート予測シナリオの判定（カスタム時はシート非連動）
+  const scenarioKey = sim.yieldPreset === '0.0432' ? 'std'
+    : (sim.yieldPreset === '0.0372' ? 'con'
+    : (sim.yieldPreset === '0.0267' ? 'pes' : null));
+  const forecastMap = (state.rakForecast && Object.keys(state.rakForecast).length) ? state.rakForecast : INITIAL_RAK_FORECAST;
+
+  // 積立停止後（またはシート最終年以降）に使用する実効利回りをシートから算出
+  const stopYearStr = stopYm.slice(0, 4);
+  const fcYears = Object.keys(forecastMap).sort();
+  const refYearStr = forecastMap[stopYearStr] ? stopYearStr : (fcYears[fcYears.length - 1] || '2036');
+  let postStopYield = netYield;
+  if (scenarioKey && forecastMap[refYearStr] && forecastMap[refYearStr][scenarioKey]) {
+    const refSc = forecastMap[refYearStr][scenarioKey];
+    if (refSc.asset > 0 && refSc.swap > 0) {
+      postStopYield = refSc.swap / refSc.asset;
+    }
+  }
+
   let planCash = BASE_PRE_2026_11_CASH;
   let planRak = BASE_PRE_2026_11_RAK;
   let reachedFloor = false;
+  let transferOccurred = false;
+  let yearStartPlanRak = planRak;
+  let currentTrackingYear = '';
 
   computedMonths = [];
 
   state.plan.forEach((p) => {
     const ym = p.ym;
+    const yearStr = ym.slice(0, 4);
+    const monthNum = Number(ym.slice(5, 7));
+    if (yearStr !== currentTrackingYear) {
+      currentTrackingYear = yearStr;
+      yearStartPlanRak = planRak;
+    }
+
     const age = calcAge(ym);
     const special = evByYm[ym] !== undefined ? evByYm[ym] : (Number(p.special) || 0);
     const planIncome = (Number(p.pension)||0) + (Number(p.corpPension)||0) + (Number(p.salary)||0) + (Number(p.otherIncome)||0);
@@ -928,11 +975,14 @@ function recomputeAll() {
     const isConfirmed = Boolean(conf);
     const isInProgress = !isConfirmed && ym === curYm;
 
+    const yearFc = (scenarioKey && forecastMap[yearStr] && forecastMap[yearStr][scenarioKey]) ? forecastMap[yearStr][scenarioKey] : null;
+    const useSheetForecast = Boolean(yearFc && ym <= stopYm && !transferOccurred);
+
     let displayIncome = planIncome;
     let displayExpense = planExpense;
     let displayNet = planNet;
     let displayDeposit = (ym <= stopYm) ? monthlyDep : 0;
-    let displaySwap = Math.round(Math.max(0, planRak) * (netYield / 12));
+    let displaySwap = Math.round(Math.max(0, planRak) * ((scenarioKey ? postStopYield : netYield) / 12));
     let displayTransfer = 0;
     let displayCash = 0;
     let displayRak = 0;
@@ -985,27 +1035,44 @@ function recomputeAll() {
       // Advance internal plan baseline using plan values so long-term chart stays stable
       const nextPlanCashPre = planCash + planNet;
       const nextPlanDep = (ym <= stopYm) ? monthlyDep : 0;
-      const nextPlanSwap = Math.round(Math.max(0, planRak) * (netYield / 12));
-      const nextPlanRakPre = planRak + nextPlanDep + nextPlanSwap;
+      const nextPlanSwap = Math.round(Math.max(0, planRak) * ((scenarioKey ? postStopYield : netYield) / 12));
+      const nextPlanRakPre = (useSheetForecast && monthNum === 12) ? yearFc.asset : (planRak + nextPlanDep + nextPlanSwap);
       if (nextPlanCashPre >= floor) reachedFloor = true;
       let nextPlanTransfer = 0;
       const canTr = transferMode === 'afterStop' ? (ym > stopYm) : reachedFloor;
       if (canTr && nextPlanCashPre < floor && nextPlanRakPre > 0) {
         nextPlanTransfer = Math.min(floor - nextPlanCashPre, nextPlanRakPre);
+        transferOccurred = true;
       }
       planCash = nextPlanCashPre + nextPlanTransfer;
       planRak = nextPlanRakPre - nextPlanTransfer;
     } else {
       const cashPre = planCash + planNet;
       const dep = (ym <= stopYm) ? monthlyDep : 0;
-      const swap = Math.round(Math.max(0, planRak) * (netYield / 12));
-      const rakPre = planRak + dep + swap;
+
+      let swap = 0;
+      let rakPre = 0;
+      if (useSheetForecast) {
+        // スプレッドシートの将来スワップ複利予測（選択シナリオ）に1円単位で完全連動
+        const baseMoSwap = Math.floor(yearFc.swap / 12);
+        swap = (monthNum === 12) ? (yearFc.swap - baseMoSwap * 11) : baseMoSwap;
+        if (monthNum === 12) {
+          rakPre = yearFc.asset;
+        } else {
+          rakPre = Math.round(yearStartPlanRak + (yearFc.asset - yearStartPlanRak) * (monthNum / 12));
+        }
+      } else {
+        const effYield = scenarioKey ? postStopYield : netYield;
+        swap = Math.round(Math.max(0, planRak) * (effYield / 12));
+        rakPre = planRak + dep + swap;
+      }
 
       if (cashPre >= floor) reachedFloor = true;
       const canTransfer = transferMode === 'afterStop' ? (ym > stopYm) : reachedFloor;
       let transfer = 0;
       if (canTransfer && cashPre < floor && rakPre > 0) {
         transfer = Math.min(floor - cashPre, rakPre);
+        transferOccurred = true;
       }
       displayDeposit = dep;
       displaySwap = swap;
@@ -1104,7 +1171,7 @@ function renderDashboard() {
     <div class="kpi-card purple">
       <div class="kpi-label">月次スワップ（ピーク → 100歳時）</div>
       <div class="kpi-val">${fmtYen(peakSwapRow.swap)} → ${fmtYen(at100.swap)} 円</div>
-      <div class="kpi-sub"><span>ピーク: ${peakSwapRow.ym} (${peakSwapRow.age}歳)</span><span>利回り ${(state.sim.netYield*100).toFixed(2)}%</span></div>
+      <div class="kpi-sub"><span>ピーク: ${peakSwapRow.ym} (${peakSwapRow.age}歳)</span><span>${state.sim.yieldPreset === '0.0432' ? 'シート連動(①標準)' : (state.sim.yieldPreset === '0.0372' ? 'シート連動(②保守)' : (state.sim.yieldPreset === '0.0267' ? 'シート連動(③悲観)' : 'カスタム ' + (state.sim.netYield*100).toFixed(2) + '%'))}</span></div>
     </div>
     <div class="kpi-card ${at100.total < 0 ? 'red' : 'green'}">
       <div class="kpi-label">100歳到達時 (${at100.ym}) 総合残高</div>
@@ -1640,6 +1707,7 @@ function saveUrlSettings() {
     events: document.getElementById('urlEvents').value.trim(),
     rakActual: document.getElementById('urlRakActual').value.trim(),
     rakCf: document.getElementById('urlRakCf').value.trim(),
+    rakForecast: document.getElementById('urlRakForecast').value.trim(),
     mf: document.getElementById('urlMf').value.trim(),
     autoSyncOnBoot: document.getElementById('autoSyncOnBoot').checked
   };
@@ -1750,8 +1818,60 @@ function applyCsvData(kind, csvText) {
     return `${count}件`;
   }
 
-  if (kind === 'rakCf') {
-    return `${rows.length}年分`;
+  if (kind === 'rakCf' || kind === 'rakForecast') {
+    const headers = parsed.meta && parsed.meta.fields ? parsed.meta.fields : Object.keys(rows[0] || {});
+    const is3ScenarioSheet = headers.some(h => h.includes('②保守') || h.includes('③悲観') || h.includes('①標準'));
+    const nextFc = JSON.parse(JSON.stringify(state.rakForecast || INITIAL_RAK_FORECAST));
+    let count = 0;
+
+    if (is3ScenarioSheet) {
+      // 「将来スワップ複利予測」シート（①標準・②保守・③悲観の3シナリオをすべて同期）
+      rows.forEach(r => {
+        const yMatch = String(r['経過年'] || r['年'] || '').match(/(\d{4})/);
+        if (!yMatch) return;
+        const y = yMatch[1];
+        const stdSwap  = parseNum(r['①標準:年スワップ(円)']);
+        const stdAsset = parseNum(r['①標準:純資産(円)']);
+        const conSwap  = parseNum(r['②保守:年スワップ(円)']);
+        const conAsset = parseNum(r['②保守:純資産(円)']);
+        const pesSwap  = parseNum(r['③悲観:年スワップ(円)']);
+        const pesAsset = parseNum(r['③悲観:純資産(円)']);
+        if (stdAsset > 0 || conAsset > 0 || pesAsset > 0) {
+          nextFc[y] = {
+            std: { swap: stdSwap, asset: stdAsset },
+            con: { swap: conSwap, asset: conAsset },
+            pes: { swap: pesSwap, asset: pesAsset }
+          };
+          count++;
+        }
+      });
+      if (count > 0) state.rakForecast = nextFc;
+      return `${count}年分 (3シナリオ同期)`;
+    } else {
+      // 「CF表連携サマリー」シート（標準シナリオを同期し、保守・悲観も標準比で連動更新）
+      rows.forEach(r => {
+        const yMatch = String(r['経過年'] || r['年'] || '').match(/(\d{4})/);
+        if (!yMatch) return;
+        const y = yMatch[1];
+        const stdSwap  = parseNum(r['年間スワップ税引前(円)'] || r['年間スワップ手取(円)']);
+        const stdAsset = parseNum(r['口座純資産目安(円)']);
+        if (stdAsset > 0) {
+          const prev = nextFc[y] || INITIAL_RAK_FORECAST[y];
+          const conSwapRatio  = (prev && prev.std.swap > 0)  ? (prev.con.swap / prev.std.swap)   : 0.85;
+          const conAssetRatio = (prev && prev.std.asset > 0) ? (prev.con.asset / prev.std.asset) : 0.985;
+          const pesSwapRatio  = (prev && prev.std.swap > 0)  ? (prev.pes.swap / prev.std.swap)   : 0.60;
+          const pesAssetRatio = (prev && prev.std.asset > 0) ? (prev.pes.asset / prev.std.asset) : 0.94;
+          nextFc[y] = {
+            std: { swap: stdSwap, asset: stdAsset },
+            con: { swap: Math.round(stdSwap * conSwapRatio), asset: Math.round(stdAsset * conAssetRatio) },
+            pes: { swap: Math.round(stdSwap * pesSwapRatio), asset: Math.round(stdAsset * pesAssetRatio) }
+          };
+          count++;
+        }
+      });
+      if (count > 0) state.rakForecast = nextFc;
+      return `${count}年分 (CFサマリー同期)`;
+    }
   }
 
   if (kind === 'mf') {
@@ -1800,6 +1920,7 @@ async function syncAllSheets() {
     ['events', state.urls.events, 'イベント'],
     ['rakActual', state.urls.rakActual, 'らくつむ実績'],
     ['rakCf', state.urls.rakCf, 'CF表連携'],
+    ['rakForecast', state.urls.rakForecast, '将来スワップ複利予測'],
     ['mf', state.urls.mf, 'MF明細']
   ].filter(([, url]) => Boolean(url));
 
@@ -1900,6 +2021,7 @@ function importBackup(input) {
       if (Array.isArray(parsed.plan) && parsed.plan.length) next.plan = parsed.plan;
       if (Array.isArray(parsed.events) && parsed.events.length) next.events = parsed.events;
       if (parsed.rakActuals) next.rakActuals = { ...next.rakActuals, ...parsed.rakActuals };
+      if (parsed.rakForecast) next.rakForecast = { ...next.rakForecast, ...parsed.rakForecast };
       if (parsed.mfMonths) next.mfMonths = { ...next.mfMonths, ...parsed.mfMonths };
       if (Array.isArray(parsed.pendingOps)) next.pendingOps = parsed.pendingOps;
       if (Array.isArray(parsed.deletedEventKeys)) next.deletedEventKeys = parsed.deletedEventKeys;
@@ -1940,6 +2062,7 @@ function populateSettingsUI() {
   document.getElementById('urlEvents').value = state.urls.events || '';
   document.getElementById('urlRakActual').value = state.urls.rakActual || '';
   document.getElementById('urlRakCf').value = state.urls.rakCf || '';
+  document.getElementById('urlRakForecast').value = state.urls.rakForecast || '';
   document.getElementById('urlMf').value = state.urls.mf || '';
   document.getElementById('autoSyncOnBoot').checked = Boolean(state.urls.autoSyncOnBoot);
 }
