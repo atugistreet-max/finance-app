@@ -311,6 +311,7 @@
         <div class="brand-sub">
           <span>2026年11月〜2056年12月（69歳〜100歳・全362ヶ月）</span>
           <span class="status-pill" id="headerAnchorBadge">最新確定: 2026-11 (69歳)</span>
+          <span class="status-pill" id="headerStrategyBadge" style="background:rgba(245,158,11,0.2);color:#fcd34d;border-color:rgba(245,158,11,0.4);">方針: ペソ全決済→返済優先</span>
         </div>
       </div>
     </div>
@@ -335,7 +336,7 @@
 
     <div class="card">
       <div class="card-title">
-        <span>📈 資産残高の長期推移（現金残高・らくつむ残高・総合残高・100万円防衛ライン）</span>
+        <span>📈 資産残高の長期推移（現金残高・運用資産[旧らくつむ/NISA等]・総合残高・生活防衛ライン）</span>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <select id="dashGranularity" onchange="renderDashboard()">
             <option value="annual">年次推移（年末残高・見やすい）</option>
@@ -353,7 +354,7 @@
 
     <div class="card">
       <div class="card-title">
-        <span>💱 スワップポイント推移 ＆ らくつむからの自動補填額</span>
+        <span>📊 収支バランス（黒字/赤字）＆ 運用益・自動補填額の推移</span>
         <span id="swapChartSub" style="font-size:12px;color:var(--muted);font-weight:500;">年次表示：年間スワップ手取と年間自動補填額（補填による残高減に連動）</span>
       </div>
       <div class="chart-wrap-sm"><canvas id="swapTransferChart"></canvas></div>
@@ -392,8 +393,8 @@
           <thead>
             <tr>
               <th>年</th><th>年末年齢</th><th>年収入</th><th>年支出(特別)</th><th>年収支</th>
-              <th>年間積立</th><th>年間スワップ</th><th>年間補填額</th>
-              <th>年末現金残高</th><th>年末らくつむ</th><th>年末総合残高</th>
+              <th>年間積立</th><th>年間運用益</th><th>年間補填額</th>
+              <th>年末現金残高</th><th>年末運用資産</th><th>年末総合残高</th>
             </tr>
           </thead>
           <tbody id="annualTbody"></tbody>
@@ -406,8 +407,8 @@
           <thead>
             <tr>
               <th>年月</th><th>年齢</th><th>状態</th><th>収入計</th><th>支出計(特別)</th><th>月次収支</th>
-              <th>積立</th><th>月スワップ</th><th>自動補填額</th>
-              <th>補填後 現金残高</th><th>補填後 らくつむ</th><th>総合残高</th><th>操作</th>
+              <th>積立</th><th>月運用益</th><th>自動補填額</th>
+              <th>現金残高</th><th>運用資産</th><th>総合残高</th><th>操作</th>
             </tr>
           </thead>
           <tbody id="monthlyTbody"></tbody>
@@ -491,44 +492,75 @@
 
   <!-- TAB 4: SETTINGS, SYNC, GAS, BACKUP -->
   <section id="tab-settings" class="tab-pane">
-    <!-- Rakutsumu & Auto-Transfer Settings -->
+    <!-- Debt Repayment & Peso Liquidation / Post-Payoff Redesign Settings -->
     <div class="card">
       <div class="card-title">
-        <span>⚙️ らくつむ積立 ＆ 現金100万円自動補填ルール設定</span>
+        <span>🔥 ペソ積立中止・全決済 ＆ 返済優先・完済後再設計設定</span>
         <button class="btn btn-blue btn-sm" onclick="saveSimSettings()">💾 設定を適用して再計算</button>
       </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
+        2026年12月の方針決定（借入金利年約10%の返済を最優先・メキシコペソ積立中止＆全決済）を反映しています。12/14以降の決済完了後、実際の出金合計額を入力して再計算できます。
+      </p>
       <div class="form-grid">
         <div class="form-group">
-          <label>らくつむ毎月積立額（円）</label>
-          <input type="number" id="setMonthlyDeposit" min="0" step="1" value="15000" />
+          <label>ペソ積立中止・全決済の適用</label>
+          <select id="setPesoLiquidated">
+            <option value="yes">中止・全決済して返済に充当（推奨・決定済）</option>
+            <option value="no">旧方針：らくつむ積立を継続</option>
+          </select>
         </div>
         <div class="form-group">
-          <label>らくつむ積立停止年月（80歳＝2036-12）</label>
+          <label>全決済・出金回収の実行年月</label>
+          <input type="month" id="setLiquidationYm" value="2026-12" min="2026-11" max="2036-12" />
+        </div>
+        <div class="form-group">
+          <label>全決済・出金回収額（円・12/14確定後に更新可）</label>
+          <input type="number" id="setLiquidationProceeds" min="0" step="1" value="95000" />
+        </div>
+        <div class="form-group">
+          <label>全決済月の既入金相殺額（12/1入金分・円）</label>
+          <input type="number" id="setLiquidationAlreadyDep" min="0" step="1" value="15000" />
+        </div>
+        <div class="form-group">
+          <label>借入金利（年率%・返済メリット試算用）</label>
+          <input type="number" id="setDebtRate" min="0" max="25" step="0.1" value="10.0" />
+        </div>
+        <div class="form-group">
+          <label>2037年以降の旧スワップ想定(月11,000円)</label>
+          <select id="setExcludeOldSwap">
+            <option value="yes">除外する（ペソ全決済の実態に合わせる）</option>
+            <option value="no">除外しない（シートのその他収入をそのまま使用）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>完済・防衛資金確保後の投資再設計</label>
+          <select id="setReinvestMode">
+            <option value="none">返済・現金積み上げに専念（新規投資なし）</option>
+            <option value="afterDefense">防衛資金確保後にNISA・国債等を再開</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>生活防衛資金ライン（投資再開＆現金維持・円）</label>
+          <input type="number" id="setCashFloor" min="0" step="10000" value="1000000" />
+        </div>
+        <div class="form-group">
+          <label>再開後の毎月積立額（NISA・国債等・円）</label>
+          <input type="number" id="setMonthlyDeposit" min="0" step="1000" value="15000" />
+        </div>
+        <div class="form-group">
+          <label>積立停止年月（80歳＝2036-12）</label>
           <input type="month" id="setStopYm" value="2036-12" min="2026-11" max="2056-12" />
         </div>
         <div class="form-group">
-          <label>現金口座の下限補填ライン（円）</label>
-          <input type="number" id="setCashFloor" min="0" step="1" value="1000000" />
+          <label>再開後の想定年利（税引後%・例: NISA+国債 4.0%）</label>
+          <input type="number" id="setCustomYield" min="0" max="20" step="0.1" value="4.0" />
         </div>
         <div class="form-group">
-          <label>自動補填の開始タイミング</label>
+          <label>自動補填の開始タイミング（運用資産がある場合）</label>
           <select id="setTransferMode">
             <option value="afterStop">積立停止後（80歳以降）から補填開始</option>
-            <option value="afterReach">100万円到達後の全期間で補填</option>
+            <option value="afterReach">防衛資金到達後の全期間で補填</option>
           </select>
-        </div>
-        <div class="form-group">
-          <label>スワップ想定利回り（税引後年率）</label>
-          <select id="setYieldPreset" onchange="onYieldPresetChange()">
-            <option value="0.0432">①標準シナリオ（スプレッドシート連動）</option>
-            <option value="0.0372">②保守シナリオ（スプレッドシート連動）</option>
-            <option value="0.0267">③悲観シナリオ（スプレッドシート連動）</option>
-            <option value="custom">カスタム利回り指定（シート非連動）</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>カスタム利回り（%・小数2桁）</label>
-          <input type="number" id="setCustomYield" min="0" max="30" step="0.01" value="4.32" />
         </div>
       </div>
     </div>
@@ -567,9 +599,9 @@
       <div class="form-grid" style="grid-template-columns:1fr 1fr;">
         <div class="form-group"><label>(1) 長期プラン_月次プラン CSV URL</label><input type="url" id="urlPlan" placeholder="https://docs.google.com/...output=csv" /></div>
         <div class="form-group"><label>(2) 長期プラン_大きな買い物・イベント CSV URL</label><input type="url" id="urlEvents" placeholder="https://docs.google.com/...output=csv" /></div>
-        <div class="form-group"><label>(3) らくつむ_月次実績管理 CSV URL</label><input type="url" id="urlRakActual" placeholder="https://docs.google.com/...output=csv" /></div>
-        <div class="form-group"><label>(4) らくつむ_CF表連携サマリー CSV URL</label><input type="url" id="urlRakCf" placeholder="https://docs.google.com/...output=csv" /></div>
-        <div class="form-group"><label>(4-2) らくつむ_将来スワップ複利予測 CSV URL（3シナリオ対応）</label><input type="url" id="urlRakForecast" placeholder="https://docs.google.com/...output=csv" /></div>
+        <div class="form-group"><label>(3) 旧らくつむ_月次実績管理 CSV URL（任意）</label><input type="url" id="urlRakActual" placeholder="https://docs.google.com/...output=csv" /></div>
+        <div class="form-group"><label>(4) 旧らくつむ_CF表連携サマリー CSV URL（任意）</label><input type="url" id="urlRakCf" placeholder="https://docs.google.com/...output=csv" /></div>
+        <div class="form-group"><label>(4-2) 旧らくつむ_将来スワップ複利予測 CSV URL（任意）</label><input type="url" id="urlRakForecast" placeholder="https://docs.google.com/...output=csv" /></div>
         <div class="form-group"><label>(5) マネーフォワード明細 CSV URL</label><input type="url" id="urlMf" placeholder="https://docs.google.com/...output=csv" /></div>
       </div>
       <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;">
@@ -631,7 +663,7 @@
         <input type="number" id="cmCash" step="1" required />
       </div>
       <div class="form-group">
-        <label>月末 らくつむ評価額（円）</label>
+        <label>月末 運用資産評価額（全決済後は0円）</label>
         <input type="number" id="cmRak" step="1" required />
       </div>
       <div class="form-group">
@@ -643,7 +675,7 @@
         <input type="number" id="cmExpense" step="1" />
       </div>
       <div class="form-group">
-        <label>実績 らくつむ純入金（円）</label>
+        <label>実績 運用純入金（中止後は0円）</label>
         <input type="number" id="cmDeposit" step="1" value="15000" />
       </div>
     </div>
@@ -702,7 +734,7 @@ const INITIAL_RAK_FORECAST = {
 };
 const BASE_PRE_2026_11_CASH = -332011;
 const BASE_PRE_2026_11_RAK = 68575;
-const STORAGE_KEY = 'nobu_finance_app_v6';
+const STORAGE_KEY = 'nobu_finance_app_v7';
 
 const MF_COLOR_MAP = {
   '妻施設利用料': '#e11d48',
@@ -754,12 +786,18 @@ function createDefaultState() {
     },
     provisionalCash: {},
     sim: {
+      pesoLiquidated: true,
+      liquidationYm: '2026-12',
+      liquidationProceeds: 95000,
+      liquidationAlreadyDep: 15000,
+      debtRate: 0.10,
+      excludeOldSwap2037: true,
+      reinvestMode: 'none',
       monthlyDeposit: 15000,
       stopYm: '2036-12',
       cashFloor: 1000000,
       transferMode: 'afterStop',
-      yieldPreset: '0.0432',
-      netYield: 0.0432
+      netYield: 0.04
     },
     urls: {
       plan: '', events: '', rakActual: '', rakCf: '', rakForecast: '', mf: '',
@@ -816,15 +854,23 @@ function extractLegacyPayload(obj, target) {
     if (typeof obj.autoSyncOnBoot === 'boolean') target.urls.autoSyncOnBoot = obj.autoSyncOnBoot;
   }
 
-  // Recover simulation settings
+  // Recover simulation settings (only if already v7 schema; keep new peso-liquidation policy when migrating from v6)
   const simObj = obj.sim || obj.rakSettings || obj.settings;
-  if (simObj && typeof simObj === 'object') {
-    if (simObj.monthlyDeposit !== undefined) target.sim.monthlyDeposit = Number(simObj.monthlyDeposit);
+  if (simObj && typeof simObj === 'object' && simObj.pesoLiquidated !== undefined) {
+    target.sim = { ...target.sim, ...simObj };
+  } else if (simObj && typeof simObj === 'object') {
     if (simObj.stopYm) target.sim.stopYm = String(simObj.stopYm).slice(0, 7);
     if (simObj.cashFloor !== undefined) target.sim.cashFloor = Number(simObj.cashFloor);
     if (simObj.transferMode) target.sim.transferMode = simObj.transferMode;
-    if (simObj.netYield !== undefined) target.sim.netYield = Number(simObj.netYield);
   }
+
+  // Also migrate plan, events, mfMonths, rakActuals, pendingOps, deletedEventKeys when upgrading from v6
+  if (Array.isArray(obj.plan) && obj.plan.length && target.plan === INITIAL_PLAN) target.plan = obj.plan;
+  if (Array.isArray(obj.events) && obj.events.length && obj._allowDataMigrate) target.events = obj.events;
+  if (obj.mfMonths && typeof obj.mfMonths === 'object') target.mfMonths = { ...target.mfMonths, ...obj.mfMonths };
+  if (obj.rakActuals && typeof obj.rakActuals === 'object') target.rakActuals = { ...target.rakActuals, ...obj.rakActuals };
+  if (Array.isArray(obj.pendingOps) && obj.pendingOps.length && !target.pendingOps.length) target.pendingOps = obj.pendingOps;
+  if (Array.isArray(obj.deletedEventKeys) && obj.deletedEventKeys.length && !target.deletedEventKeys.length) target.deletedEventKeys = obj.deletedEventKeys;
 
   // Recover confirmed months
   const confObj = obj.confirmed || obj.confirmedMonths || obj.anchors || obj.overrides;
@@ -926,10 +972,19 @@ function loadState() {
       }
       return merged;
     } else {
-      // First boot on v6: auto-salvage from ANY older version's localStorage key
+      // First boot on v7: auto-salvage URLs/data from v6 or any older localStorage key while keeping new v7 repayment policy
+      const v6Raw = localStorage.getItem('nobu_finance_app_v6');
+      if (v6Raw && v6Raw[0] === '{') {
+        try {
+          const p6 = JSON.parse(v6Raw);
+          if (Array.isArray(p6.plan) && p6.plan.length) def.plan = p6.plan;
+          if (Array.isArray(p6.events) && p6.events.length) def.events = p6.events;
+          extractLegacyPayload(p6, def);
+        } catch (_) {}
+      }
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (!k) continue;
+        if (!k || k === 'nobu_finance_app_v6' || k === STORAGE_KEY) continue;
         const r = localStorage.getItem(k);
         if (r && r[0] === '{') {
           try { extractLegacyPayload(JSON.parse(r), def); } catch (_) {}
@@ -991,66 +1046,48 @@ function recomputeAll() {
   });
 
   const sim = state.sim;
-  const monthlyDep = Number(sim.monthlyDeposit) || 0;
+  const pesoLiquidated = sim.pesoLiquidated !== false;
+  const liqYm = sim.liquidationYm || '2026-12';
+  const liqProceeds = Number(sim.liquidationProceeds ?? 95000);
+  const liqAlreadyDep = Number(sim.liquidationAlreadyDep ?? 15000);
+  const excludeOldSwap = sim.excludeOldSwap2037 !== false;
+  const reinvestMode = sim.reinvestMode || 'none';
+  const monthlyDep = Number(sim.monthlyDeposit ?? 15000);
   const stopYm = sim.stopYm || '2036-12';
-  const floor = Number(sim.cashFloor) || 1000000;
-  const netYield = Number(sim.netYield) || 0.0432;
+  const floor = Number(sim.cashFloor ?? 1000000);
+  const netYield = Number(sim.netYield ?? 0.04);
   const transferMode = sim.transferMode || 'afterStop';
-
-  // スプレッドシート予測シナリオの判定（カスタム時はシート非連動）
-  const scenarioKey = sim.yieldPreset === '0.0432' ? 'std'
-    : (sim.yieldPreset === '0.0372' ? 'con'
-    : (sim.yieldPreset === '0.0267' ? 'pes' : null));
-  const forecastMap = (state.rakForecast && Object.keys(state.rakForecast).length) ? state.rakForecast : INITIAL_RAK_FORECAST;
-
-  // 積立停止後（またはシート最終年以降）に使用する実効利回りをシートから算出
-  const stopYearStr = stopYm.slice(0, 4);
-  const fcYears = Object.keys(forecastMap).sort();
-  const refYearStr = forecastMap[stopYearStr] ? stopYearStr : (fcYears[fcYears.length - 1] || '2036');
-  let postStopYield = netYield;
-  if (scenarioKey && forecastMap[refYearStr] && forecastMap[refYearStr][scenarioKey]) {
-    const refSc = forecastMap[refYearStr][scenarioKey];
-    if (refSc.asset > 0 && refSc.swap > 0) {
-      postStopYield = refSc.swap / refSc.asset;
-    }
-  }
 
   let planCash = BASE_PRE_2026_11_CASH;
   let planRak = BASE_PRE_2026_11_RAK;
   let reachedFloor = false;
-  let transferOccurred = false;
-  let yearStartPlanRak = planRak;
-  let currentTrackingYear = '';
 
   computedMonths = [];
 
   state.plan.forEach((p) => {
     const ym = p.ym;
-    const yearStr = ym.slice(0, 4);
-    const monthNum = Number(ym.slice(5, 7));
-    if (yearStr !== currentTrackingYear) {
-      currentTrackingYear = yearStr;
-      yearStartPlanRak = planRak;
-    }
-
     const age = calcAge(ym);
     const special = evByYm[ym] !== undefined ? evByYm[ym] : (Number(p.special) || 0);
-    const planIncome = (Number(p.pension)||0) + (Number(p.corpPension)||0) + (Number(p.salary)||0) + (Number(p.otherIncome)||0);
+
+    let otherInc = Number(p.otherIncome) || 0;
+    if (pesoLiquidated && excludeOldSwap && ym >= '2037-01' && otherInc >= 11000) {
+      otherInc -= 11000;
+    }
+
+    const planIncome = (Number(p.pension)||0) + (Number(p.corpPension)||0) + (Number(p.salary)||0) + otherInc;
     const planExpense = (Number(p.living)||0) + special;
     const planNet = planIncome - planExpense;
 
     const conf = state.confirmed[ym];
     const isConfirmed = Boolean(conf);
     const isInProgress = !isConfirmed && ym === curYm;
-
-    const yearFc = (scenarioKey && forecastMap[yearStr] && forecastMap[yearStr][scenarioKey]) ? forecastMap[yearStr][scenarioKey] : null;
-    const useSheetForecast = Boolean(yearFc && ym <= stopYm && !transferOccurred);
+    const isLiqMonth = pesoLiquidated && ym === liqYm;
 
     let displayIncome = planIncome;
     let displayExpense = planExpense;
     let displayNet = planNet;
-    let displayDeposit = (ym <= stopYm) ? monthlyDep : 0;
-    let displaySwap = Math.round(Math.max(0, planRak) * ((scenarioKey ? postStopYield : netYield) / 12));
+    let displayDeposit = 0;
+    let displaySwap = 0;
     let displayTransfer = 0;
     let displayCash = 0;
     let displayRak = 0;
@@ -1061,7 +1098,7 @@ function recomputeAll() {
       displayIncome = conf.income !== undefined && conf.income !== null && conf.income !== '' ? Number(conf.income) : planIncome;
       displayExpense = conf.expense !== undefined && conf.expense !== null && conf.expense !== '' ? Number(conf.expense) : planExpense;
       displayNet = displayIncome - displayExpense;
-      displayDeposit = conf.deposit !== undefined ? Number(conf.deposit) : displayDeposit;
+      displayDeposit = conf.deposit !== undefined ? Number(conf.deposit) : 0;
       displayCash = Number(conf.cash);
       displayRak = Number(conf.rak);
       if (displayCash >= floor) reachedFloor = true;
@@ -1074,14 +1111,16 @@ function recomputeAll() {
       const mfNet = mfInc - mfExp;
 
       const rakAct = state.rakActuals[ym];
-      const rakDepActual = rakAct && !String(rakAct.type).includes('計画') ? Number(rakAct.deposit || 0) : 0;
-      const rakEvalActual = rakAct && !String(rakAct.type).includes('計画') ? Number(rakAct.evalVal) : null;
+      const rakDepActual = isLiqMonth
+        ? liqAlreadyDep
+        : (rakAct && !String(rakAct.type).includes('計画') ? Number(rakAct.deposit || 0) : 0);
 
       displayIncome = mfInc;
       displayExpense = mfExp;
       displayNet = mfNet;
 
-      const autoCash = planCash + mfNet - rakDepActual;
+      const liqInflow = isLiqMonth ? liqProceeds : 0;
+      const autoCash = planCash + mfNet - rakDepActual + liqInflow;
       const hasProv = state.provisionalCash && state.provisionalCash[ym] !== undefined && state.provisionalCash[ym] !== null;
 
       if (hasProv) {
@@ -1089,59 +1128,88 @@ function recomputeAll() {
         cashMetaNote = '手動仮残高';
       } else {
         displayCash = autoCash;
-        if (rakDepActual > 0) cashMetaNote = `らくつむ振替 -${fmtYen(rakDepActual)}`;
-      }
-
-      if (rakEvalActual !== null && !isNaN(rakEvalActual)) {
-        displayRak = rakEvalActual;
-        displayDeposit = rakDepActual;
-        rakMetaNote = '途中経過';
-      } else {
-        displayRak = planRak;
-      }
-
-      // Advance internal plan baseline using plan values so long-term chart stays stable
-      const nextPlanCashPre = planCash + planNet;
-      const nextPlanDep = (ym <= stopYm) ? monthlyDep : 0;
-      const nextPlanSwap = Math.round(Math.max(0, planRak) * ((scenarioKey ? postStopYield : netYield) / 12));
-      const nextPlanRakPre = (useSheetForecast && monthNum === 12) ? yearFc.asset : (planRak + nextPlanDep + nextPlanSwap);
-      if (nextPlanCashPre >= floor) reachedFloor = true;
-      let nextPlanTransfer = 0;
-      const canTr = transferMode === 'afterStop' ? (ym > stopYm) : reachedFloor;
-      if (canTr && nextPlanCashPre < floor && nextPlanRakPre > 0) {
-        nextPlanTransfer = Math.min(floor - nextPlanCashPre, nextPlanRakPre);
-        transferOccurred = true;
-      }
-      planCash = nextPlanCashPre + nextPlanTransfer;
-      planRak = nextPlanRakPre - nextPlanTransfer;
-    } else {
-      const cashPre = planCash + planNet;
-      const dep = (ym <= stopYm) ? monthlyDep : 0;
-
-      let swap = 0;
-      let rakPre = 0;
-      if (useSheetForecast) {
-        // スプレッドシートの将来スワップ複利予測（選択シナリオ）に1円単位で完全連動
-        const baseMoSwap = Math.floor(yearFc.swap / 12);
-        swap = (monthNum === 12) ? (yearFc.swap - baseMoSwap * 11) : baseMoSwap;
-        if (monthNum === 12) {
-          rakPre = yearFc.asset;
-        } else {
-          rakPre = Math.round(yearStartPlanRak + (yearFc.asset - yearStartPlanRak) * (monthNum / 12));
+        if (isLiqMonth) {
+          cashMetaNote = `全決済回収 +${fmtYen(liqProceeds)} (既入金-${fmtYen(rakDepActual)})`;
+        } else if (rakDepActual > 0) {
+          cashMetaNote = `積立振替 -${fmtYen(rakDepActual)}`;
         }
-      } else {
-        const effYield = scenarioKey ? postStopYield : netYield;
-        swap = Math.round(Math.max(0, planRak) * (effYield / 12));
-        rakPre = planRak + dep + swap;
       }
+
+      if (isLiqMonth) {
+        displayRak = 0;
+        displayDeposit = rakDepActual;
+        displayTransfer = liqProceeds;
+        rakMetaNote = '全決済→返済充当';
+      } else {
+        const rakEvalActual = rakAct && !String(rakAct.type).includes('計画') ? Number(rakAct.evalVal) : null;
+        if (rakEvalActual !== null && !isNaN(rakEvalActual)) {
+          displayRak = rakEvalActual;
+          displayDeposit = rakDepActual;
+          rakMetaNote = '途中経過';
+        } else {
+          displayRak = planRak;
+        }
+      }
+
+      // Advance internal plan baseline using plan values so long-term trajectory stays consistent
+      if (isLiqMonth) {
+        planCash = planCash + planNet - liqAlreadyDep + liqProceeds;
+        planRak = 0;
+        if (planCash >= floor) reachedFloor = true;
+      } else {
+        const nextPlanCashPre = planCash + planNet;
+        const nextPlanDep = (!pesoLiquidated && ym <= stopYm) ? monthlyDep : 0;
+        const nextPlanSwap = Math.round(Math.max(0, planRak) * (netYield / 12));
+        const nextPlanRakPre = planRak + nextPlanDep + nextPlanSwap;
+        if (nextPlanCashPre >= floor) reachedFloor = true;
+        let nextPlanTransfer = 0;
+        const canTr = transferMode === 'afterStop' ? (ym > stopYm) : reachedFloor;
+        if (canTr && nextPlanCashPre < floor && nextPlanRakPre > 0) {
+          nextPlanTransfer = Math.min(floor - nextPlanCashPre, nextPlanRakPre);
+        }
+        planCash = nextPlanCashPre - nextPlanDep + nextPlanTransfer;
+        planRak = nextPlanRakPre - nextPlanTransfer;
+      }
+    } else if (isLiqMonth) {
+      // Planned full liquidation month (if not current month)
+      displayDeposit = liqAlreadyDep;
+      displaySwap = 0;
+      displayTransfer = liqProceeds;
+      displayCash = planCash + planNet - liqAlreadyDep + liqProceeds;
+      displayRak = 0;
+      cashMetaNote = `全決済回収 +${fmtYen(liqProceeds)}`;
+      rakMetaNote = '全決済→返済充当';
+      if (displayCash >= floor) reachedFloor = true;
+      planCash = displayCash;
+      planRak = 0;
+    } else {
+      let cashPre = planCash + planNet;
+      let dep = 0;
+
+      if (!pesoLiquidated) {
+        // Legacy mode: continue deposits until stopYm
+        if (ym <= stopYm) {
+          dep = monthlyDep;
+          cashPre -= dep;
+        }
+      } else if (reinvestMode === 'afterDefense' && ym > liqYm && ym <= stopYm) {
+        // Post-payoff redesign: invest monthlyDep into NISA/JGB only when cash remains >= defense floor
+        if (cashPre - monthlyDep >= floor) {
+          dep = monthlyDep;
+          cashPre -= dep;
+        }
+      }
+
+      const swap = Math.round(Math.max(0, planRak) * (netYield / 12));
+      const rakPre = planRak + dep + swap;
 
       if (cashPre >= floor) reachedFloor = true;
       const canTransfer = transferMode === 'afterStop' ? (ym > stopYm) : reachedFloor;
       let transfer = 0;
       if (canTransfer && cashPre < floor && rakPre > 0) {
         transfer = Math.min(floor - cashPre, rakPre);
-        transferOccurred = true;
       }
+
       displayDeposit = dep;
       displaySwap = swap;
       displayTransfer = transfer;
@@ -1167,7 +1235,8 @@ function recomputeAll() {
       rak: displayRak,
       total: displayCash + displayRak,
       cashMetaNote,
-      rakMetaNote
+      rakMetaNote,
+      isLiqMonth
     });
   });
 
@@ -1207,6 +1276,17 @@ function updateHeaderStatus() {
   const ageStr = latest !== 'なし' ? ` (${calcAge(latest)}歳)` : '';
   const syncStr = state.lastSync ? ` | 同期 ${state.lastSync}` : '';
   document.getElementById('headerAnchorBadge').textContent = `最新確定: ${latest}${ageStr}${syncStr}`;
+
+  const stratEl = document.getElementById('headerStrategyBadge');
+  if (stratEl) {
+    if (state.sim.pesoLiquidated !== false) {
+      stratEl.textContent = state.sim.reinvestMode === 'afterDefense'
+        ? `方針: ペソ全決済→返済優先＋防衛資金後NISA等(${(state.sim.netYield*100).toFixed(1)}%)`
+        : `方針: ペソ全決済(${state.sim.liquidationYm || '2026-12'})→返済最優先`;
+    } else {
+      stratEl.textContent = '方針: 旧らくつむ継続モード';
+    }
+  }
 }
 
 // ===================== RENDER DASHBOARD =====================
@@ -1214,37 +1294,41 @@ function renderDashboard() {
   const curYm = getCurrentYmJST();
   const latestRow = computedMonths.find(m => m.ym === curYm) || computedMonths[0];
   const at80 = computedMonths.find(m => m.ym === state.sim.stopYm) || computedMonths[computedMonths.length - 1];
+  const at90 = computedMonths.find(m => m.ym === '2046-12');
   const at100 = computedMonths[computedMonths.length - 1];
-  const firstTransfer = computedMonths.find(m => m.transfer > 0);
-  const totalTransfer = computedMonths.reduce((s, m) => s + m.transfer, 0);
-  const transferCount = computedMonths.filter(m => m.transfer > 0).length;
-  const peakSwapRow = computedMonths.reduce((best, m) => m.swap > best.swap ? m : best, computedMonths[0]);
+
+  const firstPositiveCash = computedMonths.find(m => m.ym >= '2026-12' && m.cash >= 0);
+  const firstDefenseReach = computedMonths.find(m => m.ym >= '2026-12' && m.cash >= state.sim.cashFloor);
+
+  const debtRate = Number(state.sim.debtRate ?? 0.10);
+  const liqProceeds = Number(state.sim.liquidationProceeds ?? 95000);
+  const annualSavedInterest = Math.round((liqProceeds + 15000 * 6) * debtRate); // 決済9.5万 + 月1.5万の年平均残高相当×金利
 
   const kpiHtml = `
     <div class="kpi-card">
       <div class="kpi-label">現在 (${latestRow.ym}・${latestRow.age}歳) 総合残高</div>
       <div class="kpi-val ${latestRow.total < 0 ? 'num-neg' : ''}">${fmtYen(latestRow.total)} 円</div>
-      <div class="kpi-sub"><span>現金: ${fmtYen(latestRow.cash)}円</span><span>らくつむ: ${fmtYen(latestRow.rak)}円</span></div>
+      <div class="kpi-sub"><span>現金: ${fmtYen(latestRow.cash)}円</span><span>運用資産: ${fmtYen(latestRow.rak)}円</span></div>
     </div>
     <div class="kpi-card green">
-      <div class="kpi-label">積立停止時 (${at80.ym}・${at80.age}歳)</div>
-      <div class="kpi-val">${fmtYen(at80.total)} 円</div>
-      <div class="kpi-sub"><span>現金: ${fmtYen(at80.cash)}円</span><span>らくつむ: ${fmtYen(at80.rak)}円</span></div>
+      <div class="kpi-label">借入完済（純現金プラス転換）予定</div>
+      <div class="kpi-val num-pos">${firstPositiveCash ? `${firstPositiveCash.ym} (${firstPositiveCash.age}歳)` : '要見直し'}</div>
+      <div class="kpi-sub"><span>防衛${fmtYen(state.sim.cashFloor)}円到達: ${firstDefenseReach ? firstDefenseReach.ym : '未達'}</span></div>
     </div>
     <div class="kpi-card amber">
-      <div class="kpi-label">初回自動補填（現金${fmtYen(state.sim.cashFloor)}円防衛）</div>
-      <div class="kpi-val">${firstTransfer ? `${firstTransfer.ym} (${firstTransfer.age}歳)` : '補填不要'}</div>
-      <div class="kpi-sub"><span>累計補填: ${fmtYen(totalTransfer)}円</span><span>計 ${transferCount}回</span></div>
+      <div class="kpi-label">ペソ全決済＆返済優先（年${(debtRate*100).toFixed(1)}%回避）</div>
+      <div class="kpi-val">回収 ${fmtYen(liqProceeds)} 円</div>
+      <div class="kpi-sub"><span>月1.5万も返済へ</span><span>初年利息節約目安 約${fmtYen(annualSavedInterest)}円</span></div>
     </div>
     <div class="kpi-card purple">
-      <div class="kpi-label">月次スワップ（ピーク → 100歳時）</div>
-      <div class="kpi-val">${fmtYen(peakSwapRow.swap)} → ${fmtYen(at100.swap)} 円</div>
-      <div class="kpi-sub"><span>ピーク: ${peakSwapRow.ym} (${peakSwapRow.age}歳)</span><span>${state.sim.yieldPreset === '0.0432' ? 'シート連動(①標準)' : (state.sim.yieldPreset === '0.0372' ? 'シート連動(②保守)' : (state.sim.yieldPreset === '0.0267' ? 'シート連動(③悲観)' : 'カスタム ' + (state.sim.netYield*100).toFixed(2) + '%'))}</span></div>
+      <div class="kpi-label">80歳到達時 (${at80.ym}・${at80.age}歳) 総合残高</div>
+      <div class="kpi-val">${fmtYen(at80.total)} 円</div>
+      <div class="kpi-sub"><span>現金: ${fmtYen(at80.cash)}円</span><span>運用資産: ${fmtYen(at80.rak)}円</span></div>
     </div>
-    <div class="kpi-card ${at100.total < 0 ? 'red' : 'green'}">
-      <div class="kpi-label">100歳到達時 (${at100.ym}) 総合残高</div>
-      <div class="kpi-val ${at100.total < 0 ? 'num-neg' : 'num-pos'}">${fmtYen(at100.total)} 円</div>
-      <div class="kpi-sub"><span>現金: ${fmtYen(at100.cash)}円</span><span>らくつむ: ${fmtYen(at100.rak)}円</span></div>
+    <div class="kpi-card ${(at90 && at90.total < 0) || at100.total < 0 ? 'red' : 'green'}">
+      <div class="kpi-label">90歳 (${at90 ? at90.ym : '2046-12'}) / 100歳 残高</div>
+      <div class="kpi-val ${at90 && at90.total < 0 ? 'num-neg' : 'num-pos'}">${at90 ? fmtYen(at90.total) : '-'} 円</div>
+      <div class="kpi-sub"><span>100歳時(${at100.ym}): <strong class="${at100.total < 0 ? 'num-neg' : 'num-pos'}">${fmtYen(at100.total)}円</strong></span></div>
     </div>
   `;
   document.getElementById('kpiGrid').innerHTML = kpiHtml;
@@ -1253,7 +1337,7 @@ function renderDashboard() {
   const range = document.getElementById('dashRange').value;
   const stopYear = Number((state.sim.stopYm || '2036-12').slice(0, 4));
 
-  let labels, totalSeries, cashSeries, rakSeries, floorSeries, swapSeries, transferSeries;
+  let labels, totalSeries, cashSeries, rakSeries, floorSeries, netSeries, swapSeries, transferSeries;
 
   if (gran === 'annual') {
     let rows = computedAnnual;
@@ -1265,9 +1349,10 @@ function renderDashboard() {
     cashSeries = rows.map(a => a.endCash);
     rakSeries = rows.map(a => a.endRak);
     floorSeries = rows.map(() => state.sim.cashFloor);
+    netSeries = rows.map(a => a.net);
     swapSeries = rows.map(a => a.swap);
     transferSeries = rows.map(a => a.transfer);
-    document.getElementById('swapChartSub').textContent = '年次表示：年間スワップ手取と年間自動補填額（補填による残高減に連動）';
+    document.getElementById('swapChartSub').textContent = '年次表示：年間収支（黒字/赤字）と運用益・回収/補填額';
   } else {
     let rows = computedMonths;
     if (range === 'to80') rows = computedMonths.filter(m => m.ym <= state.sim.stopYm);
@@ -1278,9 +1363,10 @@ function renderDashboard() {
     cashSeries = rows.map(m => m.cash);
     rakSeries = rows.map(m => m.rak);
     floorSeries = rows.map(() => state.sim.cashFloor);
+    netSeries = rows.map(m => m.net);
     swapSeries = rows.map(m => m.swap);
     transferSeries = rows.map(m => m.transfer);
-    document.getElementById('swapChartSub').textContent = '月次表示：毎月のスワップ手取と自動補填額（全362ヶ月詳細）';
+    document.getElementById('swapChartSub').textContent = '月次表示：毎月の収支（黒字/赤字）と運用益・回収/補填額';
   }
 
   if (chartBalance) chartBalance.destroy();
@@ -1291,8 +1377,8 @@ function renderDashboard() {
       datasets: [
         { label: '総合残高', data: totalSeries, borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.08)', fill: true, borderWidth: 2.5, tension: gran === 'annual' ? 0.25 : 0, pointRadius: gran === 'annual' ? 3 : 0 },
         { label: '現金残高（MF）', data: cashSeries, borderColor: '#10b981', borderWidth: 2, tension: gran === 'annual' ? 0.25 : 0, pointRadius: gran === 'annual' ? 2.5 : 0 },
-        { label: 'らくつむ残高', data: rakSeries, borderColor: '#8b5cf6', borderWidth: 2, tension: gran === 'annual' ? 0.25 : 0, pointRadius: gran === 'annual' ? 2.5 : 0 },
-        { label: '現金防衛ライン', data: floorSeries, borderColor: '#f59e0b', borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0 }
+        { label: '運用資産（旧らくつむ/NISA等）', data: rakSeries, borderColor: '#8b5cf6', borderWidth: 2, tension: gran === 'annual' ? 0.25 : 0, pointRadius: gran === 'annual' ? 2.5 : 0 },
+        { label: '生活防衛ライン', data: floorSeries, borderColor: '#f59e0b', borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0 }
       ]
     },
     options: {
@@ -1314,19 +1400,19 @@ function renderDashboard() {
       labels,
       datasets: [
         {
-          type: 'line',
-          label: gran === 'annual' ? '年間スワップ(税引後)' : '月次スワップ(税引後)',
-          data: swapSeries,
-          borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.12)', fill: true,
-          borderWidth: 2.2, tension: gran === 'annual' ? 0.25 : 0, pointRadius: gran === 'annual' ? 3 : 0,
+          type: 'bar',
+          label: gran === 'annual' ? '年間収支（収入−支出）' : '月次収支（収入−支出）',
+          data: netSeries,
+          backgroundColor: netSeries.map(v => v >= 0 ? 'rgba(16,185,129,0.65)' : 'rgba(239,68,68,0.65)'),
           yAxisID: 'y'
         },
         {
-          type: 'bar',
-          label: gran === 'annual' ? '年間自動補填額（らくつむ→現金）' : '月次自動補填額（らくつむ→現金）',
-          data: transferSeries,
-          backgroundColor: 'rgba(239,68,68,0.65)',
-          yAxisID: 'y1'
+          type: 'line',
+          label: gran === 'annual' ? '年間運用益（再開時）' : '月次運用益（再開時）',
+          data: swapSeries,
+          borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.12)', fill: false,
+          borderWidth: 2.2, tension: gran === 'annual' ? 0.25 : 0, pointRadius: gran === 'annual' ? 3 : 0,
+          yAxisID: 'y'
         }
       ]
     },
@@ -1335,8 +1421,7 @@ function renderDashboard() {
       interaction: { mode: 'index', intersect: false },
       scales: {
         x: { ticks: { maxTicksLimit: gran === 'annual' ? 16 : 12 } },
-        y: { position: 'left', title: { display: true, text: gran === 'annual' ? '年スワップ (円)' : '月スワップ (円)' }, ticks: { callback: v => fmtYen(v) } },
-        y1: { position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '自動補填額 (円)' }, ticks: { callback: v => fmtYen(v) } }
+        y: { position: 'left', title: { display: true, text: '金額 (円)' }, ticks: { callback: v => (v / 10000).toLocaleString() + '万円' } }
       },
       plugins: {
         tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtYen(ctx.parsed.y)}円` } }
@@ -1425,7 +1510,7 @@ function renderMonthlyTable() {
         <td class="${m.net < 0 ? 'num-neg' : 'num-pos'}">${fmtSigned(m.net)}${netSub}</td>
         <td>${fmtYen(m.deposit)}</td>
         <td>${fmtYen(m.swap)}</td>
-        <td>${m.transfer > 0 ? `<span class="badge badge-transfer">+${fmtYen(m.transfer)}</span>` : '-'}</td>
+        <td>${m.transfer > 0 ? `<span class="badge ${m.isLiqMonth ? 'badge-confirmed' : 'badge-transfer'}">${m.isLiqMonth ? '全決済 +' : '+'}${fmtYen(m.transfer)}</span>` : '-'}</td>
         <td class="${m.cash < 0 ? 'num-neg' : ''}">${fmtYen(m.cash)}${cashSub}</td>
         <td>${fmtYen(m.rak)}${rakSub}</td>
         <td class="${m.total < 0 ? 'num-neg' : ''}"><strong>${fmtYen(m.total)}</strong></td>
@@ -1615,7 +1700,7 @@ function prefillConfirmModal() {
     document.getElementById('cmDeposit').value = conf.deposit ?? state.sim.monthlyDeposit;
   } else if (row) {
     document.getElementById('cmCash').value = Math.round(row.cash);
-    document.getElementById('cmRak').value = rakAct ? rakAct.evalVal : Math.round(row.rak);
+    document.getElementById('cmRak').value = (state.sim.pesoLiquidated !== false && ym >= (state.sim.liquidationYm || '2026-12')) ? Math.round(row.rak) : (rakAct ? rakAct.evalVal : Math.round(row.rak));
     document.getElementById('cmIncome').value = mf ? mf.income : Math.round(row.income);
     document.getElementById('cmExpense').value = mf ? mf.expense : Math.round(row.expense);
     document.getElementById('cmDeposit').value = rakAct ? rakAct.deposit : Math.round(row.deposit);
@@ -2040,30 +2125,37 @@ function loadLocalCsv(input, kind) {
 }
 
 // ===================== SIM SETTINGS & BACKUP =====================
-function onYieldPresetChange() {
-  const val = document.getElementById('setYieldPreset').value;
-  if (val !== 'custom') {
-    document.getElementById('setCustomYield').value = (Number(val) * 100).toFixed(2);
-  }
-}
 function saveSimSettings() {
+  const pesoLiquidated = document.getElementById('setPesoLiquidated').value === 'yes';
+  const liquidationYm = document.getElementById('setLiquidationYm').value || '2026-12';
+  const liquidationProceeds = Number(document.getElementById('setLiquidationProceeds').value);
+  const liquidationAlreadyDep = Number(document.getElementById('setLiquidationAlreadyDep').value);
+  const debtRatePct = Number(document.getElementById('setDebtRate').value);
+  const excludeOldSwap2037 = document.getElementById('setExcludeOldSwap').value === 'yes';
+  const reinvestMode = document.getElementById('setReinvestMode').value;
   const dep = Number(document.getElementById('setMonthlyDeposit').value);
   const stopYm = document.getElementById('setStopYm').value;
   const floor = Number(document.getElementById('setCashFloor').value);
   const mode = document.getElementById('setTransferMode').value;
-  const preset = document.getElementById('setYieldPreset').value;
   const customPct = Number(document.getElementById('setCustomYield').value);
+
   state.sim = {
+    pesoLiquidated,
+    liquidationYm,
+    liquidationProceeds: isNaN(liquidationProceeds) ? 95000 : liquidationProceeds,
+    liquidationAlreadyDep: isNaN(liquidationAlreadyDep) ? 15000 : liquidationAlreadyDep,
+    debtRate: isNaN(debtRatePct) ? 0.10 : (debtRatePct / 100),
+    excludeOldSwap2037,
+    reinvestMode,
     monthlyDeposit: isNaN(dep) ? 15000 : dep,
     stopYm: stopYm || '2036-12',
     cashFloor: isNaN(floor) ? 1000000 : floor,
     transferMode: mode,
-    yieldPreset: preset,
-    netYield: preset === 'custom' ? (customPct / 100) : Number(preset)
+    netYield: isNaN(customPct) ? 0.04 : (customPct / 100)
   };
   saveState();
   recomputeAll();
-  toast('シミュレーション設定を適用しました');
+  toast('返済優先・運用設定を適用して再計算しました');
 }
 
 function exportBackup() {
@@ -2119,12 +2211,18 @@ function resetAllData() {
 }
 
 function populateSettingsUI() {
-  document.getElementById('setMonthlyDeposit').value = state.sim.monthlyDeposit;
-  document.getElementById('setStopYm').value = state.sim.stopYm;
-  document.getElementById('setCashFloor').value = state.sim.cashFloor;
-  document.getElementById('setTransferMode').value = state.sim.transferMode;
-  document.getElementById('setYieldPreset').value = state.sim.yieldPreset;
-  document.getElementById('setCustomYield').value = (state.sim.netYield * 100).toFixed(2);
+  document.getElementById('setPesoLiquidated').value = state.sim.pesoLiquidated !== false ? 'yes' : 'no';
+  document.getElementById('setLiquidationYm').value = state.sim.liquidationYm || '2026-12';
+  document.getElementById('setLiquidationProceeds').value = state.sim.liquidationProceeds ?? 95000;
+  document.getElementById('setLiquidationAlreadyDep').value = state.sim.liquidationAlreadyDep ?? 15000;
+  document.getElementById('setDebtRate').value = ((state.sim.debtRate ?? 0.10) * 100).toFixed(1);
+  document.getElementById('setExcludeOldSwap').value = state.sim.excludeOldSwap2037 !== false ? 'yes' : 'no';
+  document.getElementById('setReinvestMode').value = state.sim.reinvestMode || 'none';
+  document.getElementById('setMonthlyDeposit').value = state.sim.monthlyDeposit ?? 15000;
+  document.getElementById('setStopYm').value = state.sim.stopYm || '2036-12';
+  document.getElementById('setCashFloor').value = state.sim.cashFloor ?? 1000000;
+  document.getElementById('setTransferMode').value = state.sim.transferMode || 'afterStop';
+  document.getElementById('setCustomYield').value = ((state.sim.netYield ?? 0.04) * 100).toFixed(1);
   document.getElementById('gasUrlInput').value = state.gasUrl || '';
   document.getElementById('urlPlan').value = state.urls.plan || '';
   document.getElementById('urlEvents').value = state.urls.events || '';
